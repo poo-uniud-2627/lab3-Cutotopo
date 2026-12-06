@@ -23,36 +23,84 @@ import griglia.Griglia;   // vi servirà
  */
 public class UltimateTris {
     // scrivete qui i campi che vi servono: le caselle in una Griglia (un tris piccolo è una
+    private Griglia<Griglia<Segno>> griglia;
+
+    private Segno vincitore;
+    private Segno turno;
+    private boolean finita;
+    private Griglia<Segno> trisAttivo;
+
     // Griglia<Segno>, il tris grande una Griglia<Griglia<Segno>>), di chi è il turno, dove si è mandati
 
     /** Una partita nuova: tutte le caselle vuote, tocca a X, si gioca dove si vuole. */
     public UltimateTris() {
-        // scrivete qui
+        this.griglia = new Griglia<>(3, 3);
+        for (int r = 0; r < this.griglia.getRighe(); r++) {
+            for (int c = 0; c < this.griglia.getColonne(); c++) {
+                this.griglia.metti(r, c, new Griglia<>(3, 3));
+            }
+        }
+
+        this.vincitore = null;
+        this.turno = Segno.X;
+        this.finita = false;
+        this.trisAttivo = null;
     }
 
     /** Chi deve giocare adesso: X o O. */
     public Segno getTurno() {
-        return null; // scrivete qui
+        return this.turno;
+    }
+
+    private boolean isDentro(int rigaGrande, int colonnaGrande, int riga, int colonna) {
+        if (!this.griglia.isDentro(rigaGrande, colonnaGrande)) {
+            return false;
+        }
+
+        Griglia<Segno> i = this.griglia.get(rigaGrande, colonnaGrande);
+
+        if (i == null) {
+            return false;
+        }
+
+        if (!i.isDentro(riga, colonna)) {
+            return false;
+        }
+
+        return true;
     }
 
     /** Il segno nella casella, o null se è vuota. Se uno dei numeri non è fra 0 e 2 lancia IllegalArgumentException. */
     public Segno get(int rigaGrande, int colonnaGrande, int riga, int colonna) {
-        return null; // scrivete qui
+        if (!this.isDentro(rigaGrande, colonnaGrande, riga, colonna)) {
+            throw new IllegalArgumentException("coordinate non valide");
+        }
+
+        return this.griglia.get(rigaGrande, colonnaGrande).get(riga, colonna);
     }
 
     /** Chi ha vinto il tris piccolo (rigaGrande, colonnaGrande), o null se non l'ha vinto nessuno. Se fuori, IllegalArgumentException. */
     public Segno getVincitore(int rigaGrande, int colonnaGrande) {
-        return null; // scrivete qui
+        if (!this.griglia.isDentro(rigaGrande, colonnaGrande)) {
+            throw new IllegalArgumentException("rigaGrande/colonnaGrande devono essere inclusi nella griglia");
+        }
+
+        Griglia<Segno> i = this.griglia.get(rigaGrande, colonnaGrande);
+        if (i == null) {
+            return null;
+        }
+
+        return i.tris();
     }
 
     /** Chi ha vinto la partita, o null se non l'ha vinta nessuno (ancora, o perché è finita pari). */
     public Segno getVincitore() {
-        return null; // scrivete qui
+        return this.vincitore; // scrivete qui
     }
 
     /** Vero se la partita è finita: qualcuno l'ha vinta, o non resta nessuna mossa possibile. */
     public boolean isFinita() {
-        return false; // scrivete qui
+        return this.finita; // scrivete qui
     }
 
     /**
@@ -61,7 +109,63 @@ public class UltimateTris {
      * (o uno qualunque non vinto e non pieno, se quello dove si è mandati è vinto o pieno).
      */
     public boolean isValida(int rigaGrande, int colonnaGrande, int riga, int colonna) {
-        return false; // scrivete qui
+        if (this.finita) {
+            return false;
+        }
+        if (!this.isDentro(rigaGrande, colonnaGrande, riga, colonna)) {
+            return false;
+        }
+
+        Griglia<Segno> curr = this.griglia.get(rigaGrande, colonnaGrande);
+        if (curr.tris() != null || curr.isPiena()) {
+            return false;
+        }
+        if (curr.get(riga, colonna) != null) {
+            return false;
+        }
+
+        if (this.trisAttivo != null) {
+            return this.trisAttivo == curr;
+        }
+
+        return true;
+    }
+
+    private void aggiornaStato() {
+        Griglia<Segno> vincitori = new Griglia<>(3, 3);
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 3; c++) {
+                Segno vincitorePiccolo = this.griglia.get(r, c).tris();
+                if (vincitorePiccolo != null) {
+                    vincitori.metti(r, c, vincitorePiccolo);
+                }
+            }
+        }
+
+        this.vincitore = vincitori.tris();
+        if (this.vincitore != null) {
+            this.finita = true;
+        } else if (this.partitaBloccata()) {
+            this.finita = true;
+        } else {
+            this.finita = false;
+        }
+    }
+
+    private boolean subTrisBloccato(int rigaGrande, int colonnaGrande) {
+        Griglia<Segno> curr = this.griglia.get(rigaGrande, colonnaGrande);
+        return curr.tris() != null || curr.isPiena();
+    }
+
+    private boolean partitaBloccata() {
+        for (int i = 0; i < this.griglia.getRighe(); i++) {
+            for (int j = 0; j < this.griglia.getColonne(); j++) {
+                if (!this.subTrisBloccato(i, j)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**
@@ -69,6 +173,24 @@ public class UltimateTris {
      * Se la mossa non è valida (isValida è falso) lancia IllegalArgumentException, e la partita non cambia.
      */
     public void gioca(int rigaGrande, int colonnaGrande, int riga, int colonna) {
-        // scrivete qui
+        if (!this.isValida(rigaGrande, colonnaGrande, riga, colonna)) {
+            throw new IllegalArgumentException("mossa non valida");
+        }
+
+        this.griglia.get(rigaGrande, colonnaGrande).metti(riga, colonna, this.getTurno());
+        
+        if (this.turno == Segno.X) {
+            this.turno = Segno.O;
+        } else {
+            this.turno = Segno.X;
+        }
+
+        this.aggiornaStato();
+
+        if (!this.finita && !this.subTrisBloccato(riga, colonna)) {
+            this.trisAttivo = this.griglia.get(riga, colonna);
+        } else {
+            this.trisAttivo = null;
+        }
     }
 }

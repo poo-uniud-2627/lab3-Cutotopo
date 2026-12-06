@@ -3,6 +3,7 @@
 package griglia;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -12,7 +13,7 @@ import java.util.List;
  * IL PEZZO MANCANTE: i campi e i corpi dei metodi segnati «scrivete qui». I contratti sono nei commenti.
  * Non cambiate le intestazioni dei metodi (nome, parametri, tipo restituito) né quella della classe.
  */
-public class Griglia<T> {
+public class Griglia<T> implements Iterable<T> {
     private final int righe;
     private final int colonne;
     /** Le caselle riga per riga: la casella (r, c) è in posizione r * colonne + c; null se è vuota. */
@@ -171,6 +172,19 @@ public class Griglia<T> {
             if (tuttiUguali) return primo;
         }
         return null;
+    }
+
+    @Override
+    public Iterator<T> iterator() {
+        ArrayList<T> out = new ArrayList<>();
+        for (int i = 0; i < this.getRighe(); i++) {
+            for (int j = 0; j < this.getColonne(); j++) {
+                if (!this.isVuota(i, j)) {
+                    out.add(this.get(i, j));
+                }
+            }
+        }
+        return out.iterator();
     }
 
 
